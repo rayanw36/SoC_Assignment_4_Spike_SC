@@ -1,0 +1,11 @@
+# compiled binaries / build output
+*.o
+*.x
+hello
+spike_lib
+step_test
+mess_spike
+cosim*
+build/
+*.tar
+*.log
