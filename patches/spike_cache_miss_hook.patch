@@ -1,0 +1,40 @@
+diff --git a/riscv/cachesim.cc b/riscv/cachesim.cc
+index 24e87d3..dc63856 100644
+--- a/riscv/cachesim.cc
++++ b/riscv/cachesim.cc
+@@ -118,6 +118,9 @@ uint64_t cache_sim_t::victimize(uint64_t addr)
+   return victim;
+ }
+ 
++// COE661: cache-miss hook (empty by default)
++std::function<void(const std::string&, uint64_t, bool)> cache_miss_hook;
++
+ void cache_sim_t::access(uint64_t addr, size_t bytes, bool store)
+ {
+   store ? write_accesses++ : read_accesses++;
+@@ -132,6 +135,8 @@ void cache_sim_t::access(uint64_t addr, size_t bytes, bool store)
+   }
+ 
+   store ? write_misses++ : read_misses++;
++  if (cache_miss_hook)                    // COE661: report the miss
++    cache_miss_hook(name, addr, store);
+   if (log)
+   {
+     std::cerr << name << " "
+diff --git a/riscv/cachesim.h b/riscv/cachesim.h
+index 936268c..e0a558a 100644
+--- a/riscv/cachesim.h
++++ b/riscv/cachesim.h
+@@ -4,6 +4,12 @@
+ #define _RISCV_CACHE_SIM_H
+ 
+ #include "memtracer.h"
++#include <functional>
++#include <string>
++
++// COE661: called by cache_sim_t::access() on every cache miss.
++// Arguments: cache name ("D$", "I$", "L2$"), address, true = store.
++extern std::function<void(const std::string&, uint64_t, bool)> cache_miss_hook;
+ #include "common.h"
+ #include <cstring>
+ #include <string>
