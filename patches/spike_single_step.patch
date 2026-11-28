@@ -1,0 +1,156 @@
+diff --git a/fesvr/htif.cc b/fesvr/htif.cc
+index ac5d8f5..8a6bd02 100644
+--- a/fesvr/htif.cc
++++ b/fesvr/htif.cc
+@@ -281,20 +281,26 @@ void htif_t::clear_chunk(addr_t taddr, size_t len)
+     write_chunk(taddr + pos, std::min(len - pos, zeros.size()), &zeros[0]);
+ }
+ 
+-int htif_t::run()
++// ---- COE661: run() split into init / one iteration / finish ----
++void htif_t::run_init()
+ {
+   start();
++  fromhost_queue = std::queue<reg_t>();
++  fromhost_callback = [this](reg_t x) { fromhost_queue.push(x); };
++}
+ 
+-  std::queue<reg_t> fromhost_queue;
+-  std::function<void(reg_t)> fromhost_callback =
+-    [&fromhost_queue](reg_t x) { fromhost_queue.push(x); };
++// One iteration of the original main loop.
++// Returns false once the target program has exited.
++bool htif_t::run_step()
++{
++  if (should_exit())
++    return false;
+ 
+   if (tohost_addr == 0) {
+-    while (!should_exit())
+-      idle();
++    idle();
++    return !should_exit();
+   }
+ 
+-  while (!should_exit())
+   {
+     uint64_t tohost;
+ 
+@@ -330,11 +336,23 @@ int htif_t::run()
+     }
+   }
+ 
+-  stop();
++  return !should_exit();
++}
+ 
++int htif_t::run_finish()
++{
++  stop();
+   return exit_code();
+ }
+ 
++// Original behaviour, now built from the three pieces
++int htif_t::run()
++{
++  run_init();
++  while (run_step()) {}
++  return run_finish();
++}
++
+ bool htif_t::done()
+ {
+   return stopped;
+diff --git a/fesvr/htif.h b/fesvr/htif.h
+index 072b76e..fb73e66 100644
+--- a/fesvr/htif.h
++++ b/fesvr/htif.h
+@@ -13,6 +13,9 @@
+ #include <vector>
+ #include <cassert>
+ 
++#include <queue>
++#include <functional>
++
+ class htif_t : public chunked_memif_t
+ {
+  public:
+@@ -28,6 +31,10 @@ class htif_t : public chunked_memif_t
+   void htif_exit(int exit_code);
+ 
+   int run();
++  // --- COE661 single-stepping API ---
++  void run_init();
++  bool run_step();
++  int run_finish();
+   bool done();
+   int exit_code();
+   void set_expected_xlen(unsigned int m) { expected_xlen = m; }
+@@ -106,6 +113,9 @@ class htif_t : public chunked_memif_t
+   bool stopped;
+ 
+   device_list_t device_list;
++  // --- COE661: main-loop state kept between run_step() calls ---
++  std::queue<reg_t> fromhost_queue;
++  std::function<void(reg_t)> fromhost_callback;
+   syscall_t syscall_proxy;
+   bcd_t bcd;
+   std::vector<device_t*> dynamic_devices;
+diff --git a/riscv/sim.cc b/riscv/sim.cc
+index 349d6e3..5f671f2 100644
+--- a/riscv/sim.cc
++++ b/riscv/sim.cc
+@@ -363,6 +363,27 @@ int sim_t::run()
+   return htif_t::run();
+ }
+ 
++// ---- COE661 single-stepping API ----
++void sim_t::stepping_init()
++{
++  if (!debug && log)
++    set_procs_debug(true);
++
++  htif_t::set_expected_xlen(harts.begin()->second->get_isa().get_max_xlen());
++  quantum = 1;          // each idle() now executes exactly one instruction
++  run_init();
++}
++
++bool sim_t::step_one()
++{
++  return run_step();
++}
++
++int sim_t::stepping_finish()
++{
++  return run_finish();
++}
++
+ void sim_t::step(size_t n)
+ {
+   for (size_t i = 0, steps = 0; i < n; i += steps)
+@@ -546,7 +567,7 @@ void sim_t::idle()
+       }
+       *instruction_limit -= INTERLEAVE;
+     }
+-    step(INTERLEAVE);
++    step(quantum);   // COE661: was step(INTERLEAVE)
+   }
+ 
+   if (remote_bitbang) {
+diff --git a/riscv/sim.h b/riscv/sim.h
+index bd97edc..babb40e 100644
+--- a/riscv/sim.h
++++ b/riscv/sim.h
+@@ -44,6 +44,12 @@ public:
+   ~sim_t() override;
+ 
+   int run();
++  // --- COE661 single-stepping API ---
++  void stepping_init();      // prepare for step_one(); sets quantum = 1
++  bool step_one();           // ONE instruction (or one pk host request); false when the program exited
++  int  stepping_finish();    // clean up, returns the program's exit code
++  void set_quantum(size_t q) { quantum = q; }
++  size_t quantum = INTERLEAVE; // instructions per idle() call (5000 = normal spike)
+   void set_debug(bool value);
+   void set_histogram(bool value);
+   void add_device(reg_t addr, std::shared_ptr<abstract_device_t> dev);
