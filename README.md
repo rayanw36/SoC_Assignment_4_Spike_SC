@@ -1,4 +1,4 @@
-# SoC Assignment 4 — Spike ISS + SystemC co-simulation
+# SoC Assignment 3 — Spike ISS + SystemC co-simulation
 
 COE661 (System on Chip), Rayen Chikhaoui.
 
@@ -63,14 +63,18 @@ Notes:
 
 ## Expected results (`out/summary.txt`)
 
+Values from a clean `docker build --no-cache` of this repository:
+
 | Check | Value |
 |---|---|
-| Task 3: `step_one()` calls for `hello` | 287,057 |
-| Task 4: instructions / simulated time | 287,057 / 287,057 ns |
-| Task 5: misses logged for `hello` | 1,864 (D$ 1,477, I$ 387; equal to Spike's own statistics) |
-| Task 5: MESS run (100 % reads, 65,536 elements, 1 sweep) | 2,355,115 instructions, 32,939 misses |
-| Task 6: MESS kernel D$ read misses | mean 32.2, median 24 cycles; KS = 0.52; gaps 24 (59 %) and 40 (31.5 %) |
-| Extra: Dhrystone loop, 1 KB caches | 2,794 misses, mean 51.2 cycles, CV 0.92, KS = 0.10 |
+| Toolchain | riscv64-unknown-elf-gcc (g6afcc4f6d) 16.1.0 |
+| Task 2: MESS, 100 % reads, 2 sweeps, 16 KB caches | D$ read misses 18,857; write misses 21,621 |
+| Task 3: `step_one()` calls for `hello` | 286,588 |
+| Task 4: instructions / simulated time | 286,588 / 286,588 ns |
+| Task 5: misses logged for `hello` | 1,858 |
+| Task 5: MESS run (100 % reads, 65,536 elements, 1 sweep) | 2,354,525 instructions, 32,817 misses |
+| Task 6: MESS kernel D$ read misses | mean 32.27, median 24 cycles; KS = 0.519; gaps 24 (59.1 %) and 40 (31.5 %) |
+| Extra: Dhrystone, 1 KB caches | 528,559 instructions; loop mean 51.20 cycles, KS = 0.098 |
 
 ![MESS kernel](results/mess_kernel_only.png)
 
