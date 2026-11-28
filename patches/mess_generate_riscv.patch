@@ -1,0 +1,12 @@
+diff --git a/GenerateCode.cpp b/GenerateCode.cpp
+index 7938a49..27232d0 100644
+--- a/GenerateCode.cpp
++++ b/GenerateCode.cpp
+@@ -575,6 +575,7 @@ int main(int argc, char* argv[]) {
+     }
+     
+     auto capabilities = detector.get_capabilities();
++    capabilities.arch = CPUArchitecture::RISCV64; // HACK: generate RISC-V code on x86 host
+     const system_info& sys_info = detector.get_system_info();
+ 
+     KernelConfig config;
