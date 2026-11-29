@@ -14,7 +14,7 @@
  *     iterations    : how many times to sweep the arrays
  *
  * Build:
- *   riscv64-unknown-elf-gcc -march=rv64g -mabi=lp64d -O0 -I. \
+ *   riscv64-unknown-elf-gcc -march=rv64gc -mabi=lp64d -O0 -I. \
  *     mess_spike.c nop.c generated_utils_multiseq_riscv.c -o mess_spike
  */
 #include <stdio.h>
