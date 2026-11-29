@@ -95,3 +95,5 @@ fits entirely and produces no misses, so the lecture's 16 KB Dhrystone plot
 comes from a different setup.
 
 ![Dhrystone loop](results/dhry_1k_loop_all.png)
+
+See ![CHANGES.MD](CHANGES.md) for what was changed in each task.
